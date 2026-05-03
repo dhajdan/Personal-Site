@@ -1,0 +1,1388 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Yellow Duck 技术知识地图与项目集</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --text: #f7f8fb;
+      --muted: rgba(247, 248, 251, 0.68);
+      --soft: rgba(247, 248, 251, 0.46);
+      --line: rgba(255, 255, 255, 0.16);
+      --glass: rgba(19, 24, 35, 0.58);
+      --accent: #8be9d6;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", "Microsoft YaHei", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: #05070b;
+      color: var(--text);
+    }
+
+    body {
+      background:
+        radial-gradient(circle at 48% 34%, rgba(178, 151, 255, 0.22), transparent 34%),
+        radial-gradient(circle at 16% 22%, rgba(118, 255, 224, 0.18), transparent 30%),
+        radial-gradient(circle at 76% 18%, rgba(255, 186, 221, 0.13), transparent 28%),
+        radial-gradient(circle at 78% 76%, rgba(255, 218, 148, 0.16), transparent 34%),
+        linear-gradient(135deg, #060912 0%, #101529 42%, #11161d 68%, #06080d 100%);
+    }
+
+    body::before {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      content: "";
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.018) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.014) 1px, transparent 1px);
+      background-size: 92px 92px;
+      mask-image: radial-gradient(circle at 50% 46%, black, transparent 76%);
+    }
+
+    .app,
+    .stage {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      min-height: 100vh;
+      overflow: hidden;
+    }
+
+    .app {
+      z-index: 1;
+      isolation: isolate;
+    }
+
+    .stage::before {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      content: "";
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.055), transparent 28%),
+        radial-gradient(ellipse at 50% 82%, rgba(139, 233, 214, 0.1), transparent 46%),
+        radial-gradient(ellipse at 28% 72%, rgba(255, 178, 215, 0.07), transparent 38%);
+    }
+
+    .topbar {
+      position: absolute;
+      top: clamp(18px, 4vh, 34px);
+      left: clamp(18px, 4vw, 54px);
+      right: clamp(18px, 4vw, 54px);
+      z-index: 4;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 18px;
+      pointer-events: none;
+    }
+
+    .eyebrow {
+      margin: 0 0 8px;
+      color: var(--soft);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      color: #fff;
+      font-size: clamp(30px, 4.2vw, 48px);
+      font-weight: 780;
+      letter-spacing: 0;
+      line-height: 0.98;
+      text-shadow: 0 12px 42px rgba(154, 181, 255, 0.28);
+    }
+
+    .hint {
+      max-width: 270px;
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.55;
+      text-align: right;
+    }
+
+    #knowledgeCanvas {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+
+    .detail-card {
+      position: fixed;
+      right: clamp(16px, 3vw, 44px);
+      bottom: clamp(16px, 3vw, 40px);
+      z-index: 5;
+      width: min(380px, calc(100vw - 32px));
+      padding: 20px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.045)),
+        var(--glass);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.2),
+        0 22px 80px rgba(0, 0, 0, 0.44),
+        0 0 70px color-mix(in srgb, var(--active-color, var(--accent)) 16%, transparent);
+      opacity: 0;
+      transform: translateY(16px) scale(0.98);
+      pointer-events: none;
+      backdrop-filter: blur(28px) saturate(150%);
+      transition: opacity 220ms ease, transform 220ms ease;
+    }
+
+    .detail-card.visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    .category {
+      display: inline-flex;
+      max-width: 100%;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+      padding: 7px 10px;
+      overflow-wrap: anywhere;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.075);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 720;
+      letter-spacing: 0;
+    }
+
+    .category::before {
+      width: 8px;
+      height: 8px;
+      flex: 0 0 auto;
+      border-radius: 50%;
+      background: var(--active-color, var(--accent));
+      box-shadow: 0 0 18px var(--active-color, var(--accent));
+      content: "";
+    }
+
+    .detail-card h2 {
+      margin: 0;
+      color: #fff;
+      font-size: clamp(24px, 4vw, 34px);
+      font-weight: 760;
+      letter-spacing: 0;
+      line-height: 1.06;
+      overflow-wrap: anywhere;
+    }
+
+    .status-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+      margin: 15px 0 17px;
+    }
+
+    .pill {
+      display: inline-flex;
+      min-height: 30px;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 10px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.075);
+      color: rgba(255, 255, 255, 0.78);
+      font-size: 12px;
+      font-weight: 720;
+    }
+
+    .detail-card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.72;
+      overflow-wrap: anywhere;
+    }
+
+    .note {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--soft);
+      font-size: 12px;
+      line-height: 1.55;
+      overflow-wrap: anywhere;
+    }
+
+    @media (max-width: 680px) {
+      .topbar {
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .hint {
+        max-width: min(330px, 100%);
+        text-align: left;
+      }
+
+      .detail-card {
+        right: 14px;
+        bottom: 14px;
+        left: 14px;
+        width: auto;
+        max-height: 38vh;
+        overflow: auto;
+        padding: 18px;
+      }
+
+      .detail-card h2 {
+        font-size: 24px;
+      }
+
+      h1 {
+        font-size: clamp(28px, 9vw, 34px);
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="stage" aria-label="可交互知识树">
+      <div class="topbar">
+        <div>
+          <p class="eyebrow">Technical Portfolio Map</p>
+        <h1>Yellow Duck 技术知识地图</h1>
+        </div>
+        <p class="hint">拖拽旋转知识星球，点击发光节点查看学习内容、项目实践和能力说明，滚轮缩放视图。</p>
+      </div>
+      <canvas id="knowledgeCanvas"></canvas>
+    </section>
+
+    <aside class="detail-card" id="detailCard" aria-live="polite" aria-label="知识详情">
+      <div class="category" id="detailCategory"></div>
+      <h2 id="detailTitle"></h2>
+      <div class="status-row">
+        <span class="pill" id="detailStatus"></span>
+        <span class="pill" id="detailLevel"></span>
+      </div>
+      <p id="detailDescription"></p>
+      <div class="note" id="detailNote"></div>
+    </aside>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js" onerror="window.__threeLoadFailed = true"></script>
+  <script>
+    const knowledgeData = [
+      {
+        category: "AI Agent / RAG",
+        color: "#8be9d6",
+        overview: "围绕大模型应用落地，重点掌握 RAG 如何把私有资料、检索系统和生成模型组织成可用问答产品。",
+        learningPath: "先理解 RAG 解决幻觉、知识滞后和私有数据问答的问题；再学习 PDF 加载、Chunk 切分、Embedding、向量库和 Retriever；最后通过健康知识库项目把检索、Prompt、回答和降级策略串成闭环。",
+        projectPractice: "Personal Healthy RAG Agent：基于 FastAPI、LangChain、ChromaDB 和 BM25 构建本地健康知识库问答网页，支持 PDF 知识库、多轮会话、状态查询和模型不可用时的检索片段降级。",
+        nextStep: "下一步可以补充引用来源展示、构造问答评估集，并对不同 chunk_size、top_k 和混合检索权重做对比实验。",
+        nodes: [
+          { title: "RAG 系统闭环", status: "已实践", level: "核心能力", description: "把 PDF 文档加载、文本切分、Embedding、向量库检索、上下文组装和大模型回答串成完整问答链路。", note: "项目：Personal Healthy RAG Agent；资料：AIagent/RAG系统学习路线.md" },
+          { title: "Embedding 向量嵌入", status: "可应用", level: "检索基础", description: "使用文本向量表达语义相似度，为私有知识库召回、语义搜索和问答增强提供底层能力。", note: "项目：personal_healthy 使用 ChromaDB 向量检索" },
+          { title: "Chunk 切分策略", status: "可应用", level: "数据处理", description: "理解 chunk_size、chunk_overlap 和分隔符策略如何影响召回精度、上下文长度和回答稳定性。", note: "实现：personal_healthy/ingestion/splitters.py" },
+          { title: "ChromaDB 持久化", status: "项目实践", level: "向量存储", description: "将文档片段和向量写入本地持久化 collection，并根据知识库变化复用或重建索引。", note: "实现：personal_healthy/vectorstore/chroma_store.py" },
+          { title: "BM25 + 向量混合检索", status: "项目实践", level: "召回优化", description: "结合关键词检索和语义向量检索，用领域词扩展、标题加权、去重排序提升健康问答召回质量。", note: "实现：personal_healthy/retrieval/hybrid.py" },
+          { title: "回答边界与降级", status: "可应用", level: "可信输出", description: "在健康科普场景中明确非诊断边界，模型不可用时降级返回检索片段，避免无依据生成。", note: "项目：Personal Healthy RAG Agent README" },
+          { title: "Personal Healthy RAG Agent", status: "已完成", level: "代表项目", description: "基于 FastAPI、LangChain、ChromaDB 和 BM25 构建本地健康知识库问答网页，支持多轮会话与状态查询。", note: "项目路径：D:\\YellowDuck_ProJect\\personal_healthy" }
+        ]
+      },
+      {
+        category: "LangChain / Tools",
+        color: "#9fb7ff",
+        overview: "这一星团代表大模型应用编排能力，重点是把模型、提示词、结构化输出、工具调用和 Agent 决策连接起来。",
+        learningPath: "从 ChatModel、Prompt、Output Parser 入门；再用 LCEL 组织 prompt | llm | parser；随后学习 Tools、Function Calling、Schema 和 Agent 的观察-行动闭环。",
+        projectPractice: "已在学习笔记中完成文章摘要器、代码解释器、结构化 JSON 输出和天气工具调用等练习，并在 RAG 项目中使用 LangChain 组件组织检索和生成链路。",
+        nextStep: "下一步可以做一个多工具 Agent，把搜索、计算、文档检索和笔记保存组合成一个研究助手。",
+        nodes: [
+          { title: "LangChain 应用组件", status: "可应用", level: "框架基础", description: "理解 ChatModel、Prompt、Output Parser、Retriever、Tool 和 Chain 在大模型应用中的分工。", note: "来源：AIagent/LangChain学习.md" },
+          { title: "LCEL 链式编排", status: "可应用", level: "调用流程", description: "使用 prompt | llm | parser 组织摘要、代码分析、结构化抽取和问答生成流程。", note: "来源：LangChain学习.md" },
+          { title: "Tools 工具调用", status: "学习中", level: "Agent 能力", description: "理解工具是模型连接外部数据、接口和计算能力的方式，能降低幻觉并增强可控性。", note: "来源：工具与智能体学习路径.md" },
+          { title: "Function Calling / Schema", status: "学习中", level: "接口设计", description: "用参数 schema 约束工具输入，让模型知道工具需要哪些字段、类型和合法范围。", note: "来源：AI Agent 工程师学习路线" },
+          { title: "结构化输出", status: "可应用", level: "稳定输出", description: "使用 Pydantic 和 JSON Parser 约束模型输出，方便后续程序解析与展示。", note: "来源：LangChain学习.md 代码摘要器练习" },
+          { title: "Agent 决策闭环", status: "学习中", level: "任务执行", description: "理解感知任务、选择工具、执行工具、观察结果、继续推理和最终输出的循环。", note: "来源：Tools 与 Agent 学习路线" },
+          { title: "LangGraph 状态编排", status: "入门", level: "进阶方向", description: "了解 State、Node、Edge、Conditional Edge 和 Checkpoint，适合复杂长流程 Agent。", note: "来源：LangGraph 学习路线" }
+        ]
+      },
+      {
+        category: "企业知识库问答",
+        color: "#67d5ff",
+        overview: "这一星团关注把 RAG 做成具体产品，而不是只停留在模型调用；核心是数据入口、检索质量、接口服务和用户体验。",
+        learningPath: "先拆解企业 FAQ/制度文档/资料问答场景；再学习模块化项目结构；最后用 FastAPI、ChromaDB、BM25、会话记忆和静态网页做出可交互问答系统。",
+        projectPractice: "Personal Healthy RAG Agent 已拆分 api、ingestion、vectorstore、retrieval、chains、memory、models 等模块，形成接近真实知识库问答系统的工程结构。",
+        nextStep: "下一步可以增加来源引用、问题分类、拒答规则、历史会话导出和基础监控，让项目更接近企业知识库 Demo。",
+        nodes: [
+          { title: "知识库产品场景", status: "学习中", level: "产品理解", description: "理解企业 FAQ、制度文档、产品资料和个人资料库如何通过 RAG 降低重复咨询成本。", note: "来源：企业知识库问答系统.md" },
+          { title: "FastAPI 问答接口", status: "项目实践", level: "后端 API", description: "用 FastAPI 提供首页、状态查询和问答接口，通过 Pydantic 管理请求与响应结构。", note: "实现：personal_healthy/api/app.py 与 schemas.py" },
+          { title: "模块化项目结构", status: "项目实践", level: "工程组织", description: "将配置、文档注入、向量库、检索、对话链、模型提供方和会话记忆拆成独立模块。", note: "项目：personal_healthy/src/personal_healthy" },
+          { title: "PDF 文档导入", status: "可应用", level: "数据入口", description: "扫描本地知识库 PDF，加载页面内容并转换为可切分、可检索的 Document 数据。", note: "实现：personal_healthy/ingestion/loaders.py" },
+          { title: "多轮会话记忆", status: "项目实践", level: "对话体验", description: "在问答过程中保留有限历史轮次，让用户可以基于上下文连续追问。", note: "实现：personal_healthy/memory/session_store.py" },
+          { title: "状态观测接口", status: "项目实践", level: "可维护性", description: "通过状态接口展示知识库路径、chunk 数量、LLM/Embedding 状态、top_k 和活跃会话数。", note: "接口：/api/status" },
+          { title: "网页端问答体验", status: "项目实践", level: "作品展示", description: "提供静态网页入口，让 RAG Agent 能以可交互方式展示给简历或作品集访问者。", note: "页面：personal_healthy/static/index.html" }
+        ]
+      },
+      {
+        category: "大模型基础",
+        color: "#c8a2ff",
+        overview: "这一星团用于沉淀 LLM 基础认知，帮助解释为什么需要 RAG、Prompt、上下文组织和 Agent 工作流。",
+        learningPath: "从 RNN 的顺序计算和梯度消失理解 Transformer 的价值；再学习上下文窗口、采样参数和 Prompt 组织；随后把模型能力封装成 API 服务。",
+        projectPractice: "在健康知识库项目中把模型调用接入 FastAPI 问答接口，并通过 Prompt 与检索上下文约束回答边界。",
+        nextStep: "下一步可以继续学习多 Agent 工作流、LangGraph 状态编排和 LangSmith 调试评估，让模型应用更可观察。",
+        nodes: [
+          { title: "Transformer 架构", status: "学习中", level: "模型基础", description: "理解 RNN 的顺序计算局限、梯度消失问题，以及 Transformer 通过注意力机制提升并行建模能力的思路。", note: "来源：动手学大模型/unit1.txt" },
+          { title: "RAG 适用边界", status: "学习中", level: "LLM 应用", description: "理解 RAG 解决知识滞后、幻觉、不可追溯和长文本输入成本等问题的方式。", note: "来源：动手学大模型/unit1.txt" },
+          { title: "上下文组织", status: "入门", level: "Prompt 基础", description: "关注 system、user、assistant 历史消息和检索上下文如何共同影响回答质量。", note: "来源：AI Agent 工程师学习路线" },
+          { title: "Prompt 工程", status: "熟悉", level: "表达能力", description: "用角色、任务、约束、格式、示例和验收标准组织提示词，提升输出可控性。", note: "来源：AI Agent 工程师学习路线" },
+          { title: "模型 API 服务化", status: "项目实践", level: "应用封装", description: "通过 FastAPI 将问答能力封装成接口，让网页端可以调用大模型和检索链路。", note: "项目：Personal Healthy RAG Agent" },
+          { title: "模型参数理解", status: "入门", level: "调用控制", description: "理解 temperature、max_tokens、model、base_url 等参数对稳定性、成本和兼容性的影响。", note: "来源：LangChain学习.md" },
+          { title: "多 Agent 工作流", status: "学习中", level: "进阶方向", description: "学习 Planner、Researcher、Writer、Reviewer 等角色协作模式，为后续自动化工作流做准备。", note: "来源：AI Agent 工程师学习路线" }
+        ]
+      },
+      {
+        category: "PyTorch / 深度学习",
+        color: "#ffd166",
+        overview: "这一星团代表深度学习基础能力，重点是理解数据、模型、损失、梯度、优化器和训练循环之间的关系。",
+        learningPath: "先从线性回归手写数据生成、损失函数和 SGD；再学习自动微分和梯度清零；最后使用 DataLoader、nn.Linear、MSELoss 和 Optimizer 简化训练代码。",
+        projectPractice: "完成线性回归从零实现和 PyTorch 高级 API 版本，并将 PyTorch 能力迁移到 YOLOv5 疲劳检测项目的训练与验证流程。",
+        nextStep: "下一步可以补充分类模型、过拟合/正则化、训练曲线记录和模型保存加载，把基础训练流程做得更完整。",
+        nodes: [
+          { title: "线性回归从零实现", status: "可应用", level: "基础模型", description: "手写合成数据、batch 迭代器、线性模型、平方损失、SGD 更新和训练循环，理解监督学习闭环。", note: "来源：动手学pytorch/线性回归从0开始实现.txt" },
+          { title: "PyTorch 高级 API", status: "可应用", level: "训练简化", description: "使用 TensorDataset、DataLoader、nn.Linear、MSELoss 和 torch.optim.SGD 完成等价训练实现。", note: "来源：线性回归简化实现" },
+          { title: "自动微分", status: "学习中", level: "训练机制", description: "理解 requires_grad、backward、grad 清零和 torch.no_grad 在参数更新中的作用。", note: "来源：动手学pytorch/自动微分.txt" },
+          { title: "感知机与分类", status: "入门", level: "分类基础", description: "通过权重、阈值和决策边界理解二分类，并区分线性回归、感知机和 Softmax 回归。", note: "来源：动手学pytorch/感知机.txt" },
+          { title: "Matplotlib 可视化", status: "可应用", level: "实验表达", description: "绘制函数曲线、散点图和实验结果，将 PyTorch 张量转为 NumPy 后进行可视化。", note: "来源：动手学pytorch/matplotlib学习.txt" },
+          { title: "训练指标意识", status: "学习中", level: "模型评估", description: "理解损失、正负例、分类结果和评价指标对模型调试的意义。", note: "来源：动手学pytorch/P.txt" },
+          { title: "实验文件组织", status: "入门", level: "工程习惯", description: "按数据、脚本、模型权重和输出结果组织实验文件，便于复现和展示。", note: "来源：动手学pytorch/创建文件夹以及文件.md" }
+        ]
+      },
+      {
+        category: "计算机视觉 / YOLO",
+        color: "#ff9fcb",
+        overview: "这一星团展示目标检测方向的学习和项目实践，重点是从 YOLO 原理走到疲劳状态检测系统。",
+        learningPath: "先理解 YOLO 网格预测、Bounding Box、置信度和类别概率；再学习 YOLOv5 训练依赖和数据集格式；最后完成训练、验证、推理和权重管理。",
+        projectPractice: "Drowsiness Detection System：基于 YOLOv5/PyTorch 检测 close_eye、open_eye、close_mouth、open_mouth 四类状态，并输出混淆矩阵、PR 曲线和模型权重。",
+        nextStep: "下一步可以补充实时摄像头推理、阈值调优、误检案例分析和轻量化部署，让疲劳检测系统更接近可演示应用。",
+        nodes: [
+          { title: "YOLOv1 网格思想", status: "学习中", level: "检测基础", description: "理解将图片划分为 grid cell，并预测边界框、置信度和类别概率的目标检测思想。", note: "来源：动手学pytorch/yolo学习.md" },
+          { title: "Bounding Box 表示", status: "学习中", level: "检测输出", description: "理解中心点、宽高、置信度和类别概率如何组成最终检测结果。", note: "来源：yolo学习.md" },
+          { title: "YOLOv5 训练环境", status: "项目实践", level: "项目环境", description: "使用 PyTorch、OpenCV、NumPy、Matplotlib、Pandas、TensorBoard 等依赖搭建检测训练环境。", note: "来源：D:\\YellowDuck_ProJect\\ResultPJX\\DrowsinessDetectionSystem\\requirements.txt" },
+          { title: "疲劳状态数据集", status: "项目实践", level: "数据配置", description: "围绕 close_eye、open_eye、close_mouth、open_mouth 四类标签配置 YOLO 检测数据集。", note: "来源：Drowsiness/drowsiness.yaml" },
+          { title: "模型训练 train.py", status: "项目实践", level: "训练流程", description: "基于 YOLOv5 训练脚本完成模型加载、优化器配置、损失计算、日志记录和权重保存。", note: "来源：DrowsinessDetectionSystem/train.py" },
+          { title: "模型验证 run_test.py", status: "项目实践", level: "评估流程", description: "通过 NMS、IoU、AP、混淆矩阵和 PR 曲线评估目标检测模型表现。", note: "来源：DrowsinessDetectionSystem/run_test.py" },
+          { title: "权重管理", status: "项目实践", level: "模型资产", description: "维护 best.pt、Drowsiness-best.pt、single_best.pt 等权重文件，支持后续测试和对比。", note: "项目：Drowsiness Detection System" }
+        ]
+      },
+      {
+        category: "Unity / C#",
+        color: "#b9f38d",
+        overview: "这一星团用于记录游戏开发基础，重点是 C# 语法、Unity 对象组件模型、动画控制和 2D 交互检测。",
+        learningPath: "先学习 C# 类型体系和基础语法；再理解 GameObject、Component、Prefab、Animator；随后学习 Physics2D.Raycast、Gizmos 和角色移动动画。",
+        projectPractice: "已整理 Unity/C# 学习记录，并可把 Stardew Canvas 原型中的角色移动、对话和状态机经验迁移到 Unity 2D 项目。",
+        nextStep: "下一步可以做一个 Unity 小 Demo：角色移动、NPC 对话、场景切换、碰撞检测和简单 UI 面板。",
+        nodes: [
+          { title: "C# 类型体系", status: "入门", level: "语言基础", description: "理解 object、引用类型、值类型、class、interface、delegate、struct 和 enum 的基础区别。", note: "来源：unity/C#学习记录.txt" },
+          { title: "GameObject 操作", status: "学习中", level: "Unity 基础", description: "学习获取 name、tag、layer、active 状态，以及通过 Find、FindWithTag 定位对象。", note: "来源：unity/C#学习记录.txt" },
+          { title: "Component 使用", status: "学习中", level: "组件系统", description: "使用 GetComponent、子组件获取和 AddComponent 访问 Transform、Collider、AudioSource 等组件。", note: "来源：unity/C#学习记录.txt" },
+          { title: "Prefab 实例化", status: "学习中", level: "对象生成", description: "理解 Instantiate、Vector3.zero、Quaternion.identity 在预制体生成中的基础用法。", note: "来源：unity/C#学习记录.txt" },
+          { title: "Animator 状态控制", status: "学习中", level: "角色动画", description: "用 Animator 参数控制 idle、移动和奔跑动画，并根据速度切换角色朝向。", note: "来源：unity/C#学习记录.txt" },
+          { title: "Physics2D.Raycast", status: "学习中", level: "碰撞检测", description: "通过射线检测判断是否接触地面，解决角色无限跳跃等基础玩法问题。", note: "来源：unity/C#学习记录.txt" },
+          { title: "Canvas 原型迁移", status: "可应用", level: "实践方向", description: "将 Stardew Scene 的角色移动、状态机和对话体验迁移到 Unity 或 Godot 引擎项目。", note: "项目：Stardew Scene Prototype" }
+        ]
+      },
+      {
+        category: "Godot / 游戏开发",
+        color: "#7ad7ff",
+        overview: "这一星团是游戏引擎学习储备，重点从 Godot 官方文档理解节点、场景、脚本和交互检测体系。",
+        learningPath: "先收集 Godot 文档并理解 Node/Scene 模型；再学习 GDScript、AnimationPlayer、Area2D/Area3D；最后对比 Unity 与 Canvas 原型的实现方式。",
+        projectPractice: "目前已完成 Godot 文档资料收集，适合作为后续游戏原型的学习入口，与 Stardew Scene 原型形成衔接。",
+        nextStep: "下一步可以用 Godot 实现一个小型互动场景，复刻角色移动、NPC 对话和区域触发。",
+        nodes: [
+          { title: "Godot 文档体系", status: "学习中", level: "引擎入口", description: "已收集 Godot 官方文档资料，开始从节点、场景、脚本和资源体系理解引擎能力。", note: "来源：Collectin_goddot/godot-docs-html-stable.zip" },
+          { title: "GDScript", status: "入门", level: "脚本能力", description: "了解 Godot 脚本语法、节点访问和常用 API，为后续玩法原型做准备。", note: "来源：Godot 文档资料" },
+          { title: "Node 与 Scene", status: "学习中", level: "引擎模型", description: "理解 Godot 通过节点树和场景实例组织游戏对象的组合式开发方式。", note: "来源：Godot 文档资料" },
+          { title: "AnimationPlayer", status: "入门", level: "动画系统", description: "学习关键帧动画和状态变化控制方式，对应 Unity Animator 和 Canvas 帧动画经验。", note: "来源：Godot 文档资料" },
+          { title: "Area2D / Area3D", status: "入门", level: "交互检测", description: "了解区域检测、触发器和游戏交互事件，可用于 NPC 对话、拾取和场景切换。", note: "来源：Godot 文档资料" },
+          { title: "AStar 寻路", status: "入门", level: "玩法系统", description: "了解 2D/3D 路径规划能力，为角色移动和场景导航积累基础。", note: "来源：Godot 文档资料" },
+          { title: "玩法原型方向", status: "学习中", level: "实践规划", description: "计划用小场景验证移动、碰撞、交互、对话和反馈手感，与 Stardew 原型经验衔接。", note: "方向：网页 Canvas 原型到游戏引擎原型" }
+        ]
+      },
+      {
+        category: "Stardew Scene 原型",
+        color: "#ffb86b",
+        overview: "这一星团是前端交互与小游戏原型实践，展示用 HTML Canvas 和原生 JavaScript 组织场景、角色、对话和多媒体体验的能力。",
+        learningPath: "先完成 Canvas 场景渲染和角色帧动画；再加入资源预加载、键盘输入、NPC 对话和场景切换；最后加入音乐、歌词、雨滴和镜头聚焦效果。",
+        projectPractice: "Stardew Scene Prototype：支持角色左右移动、idle/walk 动画、NPC 对话选项、地点卡片、音乐播放、歌词解析和多场景叙事。",
+        nextStep: "下一步可以把项目拆成更清晰的模块，补充存档状态、任务系统或移动端触控适配。",
+        nodes: [
+          { title: "Stardew Scene Prototype", status: "已完成", level: "交互项目", description: "使用 HTML Canvas 和原生 JavaScript 实现像素风交互场景，支持角色移动、NPC 对话、场景选择和音乐播放。", note: "项目路径：D:\\YellowDuck_ProJect\\stardew" },
+          { title: "Canvas 场景渲染", status: "可应用", level: "前端图形", description: "用 Canvas 绘制背景、角色、对话框、选择卡片和氛围效果，构建网页游戏原型。", note: "实现：stardew/src/main.js" },
+          { title: "角色帧动画", status: "可应用", level: "动画实现", description: "通过角色帧图和配置控制 idle、walk、left、right 等动作状态。", note: "实现：stardew/src/characterConfig.js" },
+          { title: "资源预加载", status: "可应用", level: "体验优化", description: "加载背景、角色、卡片、音乐、歌词和页面资源，并通过进度条管理进入体验前的等待。", note: "项目：Stardew Scene Prototype" },
+          { title: "场景切换与叙事", status: "可应用", level: "流程控制", description: "通过卡片选择、淡入淡出、镜头聚焦和对话分支组织多场景互动流程。", note: "实现：LOCATION_CARD_CONFIGS / SCENE_TRANSITION_DURATION" },
+          { title: "NPC 对话选项", status: "可应用", level: "交互设计", description: "设计 NPC 文本、选项、选择状态和后续动作，让静态场景具备叙事反馈。", note: "实现：SCENE1_DIALOGUE / SCENE2_DIALOGUE" },
+          { title: "音乐与氛围效果", status: "可应用", level: "多媒体体验", description: "实现音乐播放、淡入淡出、歌词解析、雨滴效果和场景情绪变化。", note: "实现：parseLrc、playMusic、RAIN_DROP_COUNT" }
+        ]
+      },
+      {
+        category: "疲劳检测系统",
+        color: "#ff6b6b",
+        overview: "这一星团是计算机视觉项目展示，重点体现从数据集、模型训练、验证评估到推理测试和 UI 集成的完整流程。",
+        learningPath: "先配置 YOLO 格式疲劳状态数据集；再训练 YOLOv5 检测模型并保存权重；随后通过验证脚本、图片测试、视频测试和 UI_rec 做系统展示。",
+        projectPractice: "Drowsiness Detection System：包含 train.py、val.py、run_test.py、testPicture.py、testVideo.py、weights 和 UI_rec，形成检测项目闭环。",
+        nextStep: "下一步可以整理项目 README、补充效果截图、记录指标结果，并把最佳权重的推理流程封装成一键演示。",
+        nodes: [
+          { title: "Drowsiness Detection System", status: "已完成", level: "视觉算法项目", description: "基于 YOLOv5 和 PyTorch 搭建疲劳状态检测系统，识别闭眼、睁眼、闭嘴、张嘴四类状态。", note: "项目路径：D:\\YellowDuck_ProJect\\ResultPJX\\DrowsinessDetectionSystem" },
+          { title: "检测数据集配置", status: "项目实践", level: "数据处理", description: "维护 YOLO 格式训练/验证路径和类别配置，为目标检测训练准备样本。", note: "配置：Drowsiness/drowsiness.yaml" },
+          { title: "模型训练流程", status: "项目实践", level: "模型训练", description: "使用预训练权重、优化器、学习率策略和日志输出完成检测模型训练。", note: "脚本：train.py" },
+          { title: "验证与可视化", status: "项目实践", level: "模型评估", description: "输出混淆矩阵、PR 曲线和 mAP 等结果，辅助判断模型在验证集上的表现。", note: "脚本：run_test.py / val.py" },
+          { title: "图片检测测试", status: "项目实践", level: "推理测试", description: "对单张图片进行检测并可视化预测框，用于快速验证模型效果。", note: "脚本：testPicture.py" },
+          { title: "视频检测测试", status: "项目实践", level: "连续场景", description: "对视频输入进行连续检测，验证模型在动态场景中的表现。", note: "脚本：testVideo.py" },
+          { title: "检测系统集成", status: "项目实践", level: "系统展示", description: "将训练、验证、测试、权重文件和 UI_rec 界面整合成可演示的疲劳检测系统。", note: "模块：UI_rec；权重：weights/best.pt" }
+        ]
+      },
+      {
+        category: "工具与项目实践",
+        color: "#e6f28a",
+        overview: "这一星团展示学习资料整理、作品集表达和 AIGC 内容生产能力，是把零散学习转成简历材料的核心区域。",
+        learningPath: "先用 Markdown 记录学习笔记；再把项目目录和源码梳理成技能关键词；最后将能力沉淀到个人知识地图和简历版汇总文档。",
+        projectPractice: "Personal Knowledge Map 用交互式星球展示技术路线；《剑影藏秘》完成 AI 短剧剧本、分镜、角色卡、场景置景和生成提示词。",
+        nextStep: "下一步可以为每个代表项目补充截图、项目链接、关键代码说明和一段可复制到简历的项目描述。",
+        nodes: [
+          { title: "Personal Knowledge Map", status: "已完成", level: "个人网页", description: "将学习路线、项目经历和技术能力整理成交互式知识地图，用于作品集和简历展示。", note: "当前页面：D:\\YellowDuck_ProJect\\personal-site\\index.html" },
+          { title: "AIGC 短剧工作流", status: "已实践", level: "内容生成", description: "完成《剑影藏秘》的剧本设定、分镜脚本、人物卡、场景置景清单和图像/视频生成提示词。", note: "资料：C:\\Users\\向梒宇\\Desktop\\study\\AI短剧\\剑影秘藏" },
+          { title: "Markdown 知识沉淀", status: "可应用", level: "学习整理", description: "用 Markdown 记录 LangChain、RAG、PyTorch、YOLO、Unity 和设计规范学习内容。", note: "资料：C:\\Users\\向梒宇\\Desktop\\study" },
+          { title: "简历能力提炼", status: "可应用", level: "表达能力", description: "将学习笔记和项目文件转化为专业技能、项目职责和可直接放进简历的描述。", note: "文件：学习知识汇总_简历版.md" },
+          { title: "本地静态服务", status: "可应用", level: "前端运行", description: "用本地 HTTP 服务预览静态网页项目，检查资源路径、交互和页面展示。", note: "项目：stardew README 与 personal-site" },
+          { title: "项目结构管理", status: "可应用", level: "工程习惯", description: "按 AI 应用、视觉算法、前端交互、游戏原型和学习资料组织项目目录，便于持续迭代。", note: "目录：D:\\YellowDuck_ProJect 与 Desktop\\study" },
+          { title: "展示边界控制", status: "可应用", level: "隐私意识", description: "展示项目能力时只呈现技术栈、职责和成果，不暴露本地敏感配置或私有运行参数。", note: "作品集展示原则" }
+        ]
+      }
+    ];
+
+    const canvas = document.getElementById("knowledgeCanvas");
+    const detailCard = document.getElementById("detailCard");
+    const detailCategory = document.getElementById("detailCategory");
+    const detailTitle = document.getElementById("detailTitle");
+    const detailStatus = document.getElementById("detailStatus");
+    const detailLevel = document.getElementById("detailLevel");
+    const detailDescription = document.getElementById("detailDescription");
+    const detailNote = document.getElementById("detailNote");
+
+    const flatNodes = knowledgeData.flatMap((group, groupIndex) =>
+      group.nodes.map((node, nodeIndex) => ({
+        ...node,
+        category: group.category,
+        color: group.color,
+        groupIndex,
+        nodeIndex
+      }))
+    );
+
+    const state = {
+      width: 0,
+      height: 0,
+      graphNodes: [],
+      graphLinks: [],
+      clickableObjects: [],
+      floatingTexts: [],
+      selected: -1,
+      focusedGroupIndex: -1,
+      focusProgress: 0,
+      targetFocusProgress: 0,
+      pointer: { x: 0, y: 0, tx: 0, ty: 0 },
+      drag: {
+        active: false,
+        pointerId: null,
+        startX: 0,
+        startY: 0,
+        startRotationX: 0,
+        startRotationY: 0,
+        startRotationZ: 0,
+        targetRotationX: 0,
+        targetRotationY: 0,
+        targetRotationZ: 0,
+        moved: false,
+        suppressClick: false
+      },
+      manualTiltOffset: 0,
+      autoRotationOffset: 0,
+      cameraDistance: 980,
+      targetCameraDistance: 980,
+      time: 0,
+      isMobile: false
+    };
+
+    function hexToRgb(hex) {
+      const clean = hex.replace("#", "");
+      const value = parseInt(clean, 16);
+      return {
+        r: (value >> 16) & 255,
+        g: (value >> 8) & 255,
+        b: value & 255
+      };
+    }
+
+    function rgba(hex, alpha) {
+      const rgb = hexToRgb(hex);
+      return `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${alpha})`;
+    }
+
+    let renderer;
+    let scene;
+    let camera;
+    let planetGroup;
+    let linkGroup;
+    let textGroup;
+    let raycaster;
+    let mouse;
+
+    function normalize(point) {
+      const length = Math.hypot(point.x, point.y, point.z) || 1;
+      return { x: point.x / length, y: point.y / length, z: point.z / length };
+    }
+
+    function createErrorMessage(message) {
+      const error = document.createElement("div");
+      error.style.cssText = [
+        "position:fixed",
+        "left:50%",
+        "top:50%",
+        "z-index:10",
+        "max-width:min(420px,calc(100vw - 36px))",
+        "transform:translate(-50%,-50%)",
+        "padding:18px 20px",
+        "border:1px solid rgba(255,255,255,.18)",
+        "border-radius:8px",
+        "background:rgba(12,16,24,.82)",
+        "color:#f7f8fb",
+        "font:14px/1.65 -apple-system,BlinkMacSystemFont,'Segoe UI','Microsoft YaHei',sans-serif",
+        "backdrop-filter:blur(24px)"
+      ].join(";");
+      error.textContent = message;
+      document.body.appendChild(error);
+    }
+
+    function seededValue(seed) {
+      const value = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
+      return value - Math.floor(value);
+    }
+
+    function toVector(point) {
+      return new THREE.Vector3(point.x, point.y, point.z);
+    }
+
+    function createGlowTexture(color) {
+      const textureCanvas = document.createElement("canvas");
+      textureCanvas.width = 128;
+      textureCanvas.height = 128;
+      const textureCtx = textureCanvas.getContext("2d");
+      const gradient = textureCtx.createRadialGradient(64, 64, 4, 64, 64, 62);
+      gradient.addColorStop(0, "rgba(255,255,255,.86)");
+      gradient.addColorStop(0.24, rgba(color, 0.64));
+      gradient.addColorStop(1, rgba(color, 0));
+      textureCtx.fillStyle = gradient;
+      textureCtx.fillRect(0, 0, 128, 128);
+      const texture = new THREE.CanvasTexture(textureCanvas);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      return texture;
+    }
+
+    function createClickableCueTexture(color) {
+      const textureCanvas = document.createElement("canvas");
+      textureCanvas.width = 160;
+      textureCanvas.height = 160;
+      const textureCtx = textureCanvas.getContext("2d");
+      const center = 80;
+      const ringRadius = 54;
+
+      const halo = textureCtx.createRadialGradient(center, center, 34, center, center, 74);
+      halo.addColorStop(0, rgba(color, 0));
+      halo.addColorStop(0.58, rgba(color, 0.18));
+      halo.addColorStop(0.74, rgba(color, 0.74));
+      halo.addColorStop(0.86, "rgba(255,255,255,.82)");
+      halo.addColorStop(1, rgba(color, 0));
+      textureCtx.fillStyle = halo;
+      textureCtx.fillRect(0, 0, 160, 160);
+
+      textureCtx.beginPath();
+      textureCtx.arc(center, center, ringRadius, 0, Math.PI * 2);
+      textureCtx.strokeStyle = "rgba(255,255,255,.88)";
+      textureCtx.lineWidth = 4;
+      textureCtx.shadowColor = rgba(color, 0.92);
+      textureCtx.shadowBlur = 18;
+      textureCtx.stroke();
+
+      textureCtx.beginPath();
+      textureCtx.arc(center, center, ringRadius + 9, 0, Math.PI * 2);
+      textureCtx.strokeStyle = rgba(color, 0.34);
+      textureCtx.lineWidth = 2;
+      textureCtx.shadowBlur = 0;
+      textureCtx.stroke();
+
+      const texture = new THREE.CanvasTexture(textureCanvas);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      return texture;
+    }
+
+    function createTextTexture(text, color, alpha) {
+      const textureCanvas = document.createElement("canvas");
+      const textureCtx = textureCanvas.getContext("2d");
+      const fontSize = 42;
+      textureCtx.font = `700 ${fontSize}px "Microsoft YaHei", "Segoe UI", sans-serif`;
+      const metrics = textureCtx.measureText(text);
+      textureCanvas.width = Math.ceil(metrics.width + 40);
+      textureCanvas.height = 78;
+      textureCtx.font = `700 ${fontSize}px "Microsoft YaHei", "Segoe UI", sans-serif`;
+      textureCtx.textBaseline = "middle";
+      textureCtx.fillStyle = rgba(color, alpha);
+      textureCtx.shadowBlur = 18;
+      textureCtx.shadowColor = rgba(color, alpha * 1.8);
+      textureCtx.fillText(text, 20, textureCanvas.height / 2);
+      const texture = new THREE.CanvasTexture(textureCanvas);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      return texture;
+    }
+
+    function createNodeMesh(node) {
+      const color = new THREE.Color(node.color);
+      const geometry = new THREE.SphereGeometry(node.visualRadius, 32, 18);
+      const material = new THREE.MeshStandardMaterial({
+        color,
+        emissive: color,
+        emissiveIntensity: node.type === "category" ? 0.52 : node.type === "fragment" ? 0.34 : 0.42,
+        roughness: 0.34,
+        metalness: 0.08,
+        transparent: true,
+        opacity: node.type === "fragment" ? 0.56 : 0.9
+      });
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.position.copy(toVector(node.point));
+      mesh.userData.node = node;
+      mesh.userData.baseScale = 1;
+      mesh.userData.phase = node.phase;
+      mesh.userData.clickable = node.type !== "fragment";
+      planetGroup.add(mesh);
+      node.mesh = mesh;
+
+      const glowMaterial = new THREE.SpriteMaterial({
+        map: createGlowTexture(node.color),
+        transparent: true,
+        opacity: node.type === "category" ? 0.5 : node.type === "fragment" ? 0.18 : 0.34,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const glow = new THREE.Sprite(glowMaterial);
+      glow.position.copy(mesh.position);
+      glow.scale.setScalar(node.visualRadius * (node.type === "category" ? 6.6 : node.type === "fragment" ? 4.2 : 5.2));
+      glow.userData.node = node;
+      glow.userData.phase = node.phase + 0.8;
+      planetGroup.add(glow);
+      node.glow = glow;
+
+      if (mesh.userData.clickable) {
+        const cueMaterial = new THREE.SpriteMaterial({
+          map: createClickableCueTexture(node.color),
+          transparent: true,
+          opacity: 0,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        });
+        const clickableCue = new THREE.Sprite(cueMaterial);
+        clickableCue.position.copy(mesh.position);
+        clickableCue.scale.setScalar(node.visualRadius * (node.type === "category" ? 5.8 : 6.4));
+        clickableCue.userData.node = node;
+        planetGroup.add(clickableCue);
+        node.clickableCue = clickableCue;
+
+        state.clickableObjects.push(mesh);
+        const hitGeometry = new THREE.SphereGeometry(node.visualRadius * 1.45, 18, 12);
+        const hitMaterial = new THREE.MeshBasicMaterial({
+          transparent: true,
+          opacity: 0,
+          depthWrite: false
+        });
+        const hitMesh = new THREE.Mesh(hitGeometry, hitMaterial);
+        hitMesh.position.copy(mesh.position);
+        hitMesh.userData.node = node;
+        hitMesh.userData.clickable = true;
+        planetGroup.add(hitMesh);
+        node.hitMesh = hitMesh;
+        state.clickableObjects.push(hitMesh);
+      }
+    }
+
+    function getGroupCenter(groupIndex) {
+      const center = state.graphNodes.find((node) => node.type === "category" && node.groupIndex === groupIndex);
+      return center?.basePoint || { x: 0, y: 0, z: 0 };
+    }
+
+    function mix(a, b, amount) {
+      return a + (b - a) * amount;
+    }
+
+    function getFocusedPlanePoint(node) {
+      const spreadX = state.isMobile ? 136 : 206;
+      const spreadY = state.isMobile ? 126 : 166;
+      const arcLift = state.isMobile ? 10 : 18;
+
+      if (node.type === "category") {
+        return {
+          x: 0,
+          y: state.isMobile ? 174 : 214,
+          z: -16
+        };
+      }
+
+      const seed = node.groupIndex * 43 + node.nodeIndex * 17 + 9;
+      if (node.type === "knowledge") {
+        const positions = [
+          { x: -1.42, y: 0.48 },
+          { x: 0, y: 0.48 },
+          { x: 1.42, y: 0.48 },
+          { x: -1.54, y: -0.22 },
+          { x: -0.24, y: -0.32 },
+          { x: 1.08, y: -0.24 },
+          { x: -0.86, y: -1.08 },
+          { x: 0.72, y: -1.12 }
+        ];
+        const slot = positions[node.nodeIndex % positions.length];
+        const row = Math.floor(node.nodeIndex / positions.length);
+        const rowOffset = row * (state.isMobile ? 92 : 118);
+        const rowShift = row % 2 === 0 ? 0 : (state.isMobile ? 0.38 : 0.28);
+        const jitterX = (seededValue(seed) - 0.5) * (state.isMobile ? 8 : 12);
+        const jitterY = (seededValue(seed + 1) - 0.5) * (state.isMobile ? 6 : 10);
+        return {
+          x: (slot.x + rowShift) * spreadX + jitterX,
+          y: slot.y * spreadY - rowOffset + Math.sin(slot.x * 1.2) * arcLift + jitterY,
+          z: (seededValue(seed + 2) - 0.5) * 22
+        };
+      }
+
+      const parentPoint = getFocusedPlanePoint({ type: "knowledge", groupIndex: node.groupIndex, nodeIndex: node.nodeIndex });
+      const fragmentIndex = Number(node.id.split("-").at(-1)) || 0;
+      const angle = seededValue(seed + fragmentIndex + 3) * Math.PI * 2;
+      const distance = (state.isMobile ? 22 : 30) + seededValue(seed + fragmentIndex + 4) * (state.isMobile ? 24 : 34);
+      return {
+        x: parentPoint.x + Math.cos(angle) * distance,
+        y: parentPoint.y + Math.sin(angle) * distance,
+        z: parentPoint.z + (seededValue(seed + fragmentIndex + 5) - 0.5) * 18
+      };
+    }
+
+    function getNodeFocusLayout(node, time) {
+      const base = node.basePoint || node.point;
+      if (state.focusedGroupIndex < 0) {
+        return { point: base, scale: 1, opacityScale: 1 };
+      }
+
+      const isFocused = node.groupIndex === state.focusedGroupIndex;
+      const center = getGroupCenter(node.groupIndex);
+      const groupSeed = node.groupIndex + 1;
+      const drift = {
+        x: Math.sin(time * 0.00072 + groupSeed * 1.7) * 22,
+        y: Math.cos(time * 0.00064 + groupSeed * 1.3) * 18,
+        z: Math.sin(time * 0.00058 + groupSeed * 2.1) * 20
+      };
+      let target;
+      let scale;
+      let opacityScale;
+
+      if (isFocused) {
+        target = getFocusedPlanePoint(node);
+        scale = node.type === "category" ? 1.36 : node.type === "fragment" ? 0.95 : 1.42;
+        opacityScale = 1;
+      } else {
+        const compact = 0.58 + seededValue(node.groupIndex + 70) * 0.12;
+        const away = normalize(center);
+        target = {
+          x: base.x * compact + away.x * 155 + drift.x,
+          y: base.y * compact + away.y * 82 + drift.y,
+          z: base.z * compact - 175 + away.z * 115 + drift.z
+        };
+        scale = node.type === "category" ? 0.72 : node.type === "fragment" ? 0.48 : 0.6;
+        opacityScale = 0.34;
+      }
+
+      const amount = state.focusProgress;
+      return {
+        point: {
+          x: mix(base.x, target.x, amount),
+          y: mix(base.y, target.y, amount),
+          z: mix(base.z, target.z, amount)
+        },
+        scale: mix(1, scale, amount),
+        opacityScale: mix(1, opacityScale, amount)
+      };
+    }
+
+    function buildTreeGeometry() {
+      const groupCount = knowledgeData.length;
+      const sphereDirections = knowledgeData.map((_, index) => {
+        const y = 1 - (index / Math.max(groupCount - 1, 1)) * 2;
+        const radius = Math.sqrt(Math.max(0.05, 1 - y * y));
+        const theta = index * Math.PI * (3 - Math.sqrt(5));
+        return normalize({
+          x: Math.cos(theta) * radius,
+          y,
+          z: Math.sin(theta) * radius
+        });
+      });
+      const sphereRadius = state.isMobile ? 360 : 430;
+      const clusterRadius = state.isMobile ? 105 : 132;
+      state.graphNodes = [];
+      state.graphLinks = [];
+
+      knowledgeData.forEach((group, groupIndex) => {
+        const direction = sphereDirections[groupIndex % sphereDirections.length];
+        const center = {
+          id: `category-${groupIndex}`,
+          type: "category",
+          category: group.category,
+          title: group.category,
+          status: `星团总览 · ${group.nodes.length} 个知识点`,
+          level: "学习过程 / 项目实践",
+          description: `能力方向：${group.overview} 学习过程：${group.learningPath}`,
+          note: `项目实践：${group.projectPractice} 下一步：${group.nextStep}`,
+          color: group.color,
+          groupIndex,
+          nodeIndex: -1,
+          phase: seededValue(groupIndex + 1) * Math.PI * 2,
+          visualRadius: 18 + seededValue(groupIndex + 8) * 8,
+          point: {
+            x: direction.x * sphereRadius,
+            y: direction.y * sphereRadius,
+            z: direction.z * sphereRadius
+          },
+          basePoint: null,
+          currentPoint: null
+        };
+        center.basePoint = { ...center.point };
+        center.currentPoint = { ...center.point };
+        state.graphNodes.push(center);
+
+        const tangentA = normalize({ x: -direction.z, y: 0.2, z: direction.x });
+        const tangentB = normalize({
+          x: direction.y * tangentA.z - direction.z * tangentA.y,
+          y: direction.z * tangentA.x - direction.x * tangentA.z,
+          z: direction.x * tangentA.y - direction.y * tangentA.x
+        });
+
+        group.nodes.forEach((node, nodeIndex) => {
+          const angle = (Math.PI * 2 * nodeIndex) / Math.max(group.nodes.length, 1) + groupIndex * 0.52;
+          const layer = nodeIndex < 4 ? 0 : 1;
+          const ring = clusterRadius * (layer === 0 ? 0.82 : 1.35);
+          const depthOffset = (nodeIndex - (group.nodes.length - 1) / 2) * 30 + layer * 34;
+          const point = {
+            x: center.point.x + tangentA.x * Math.cos(angle) * ring + tangentB.x * Math.sin(angle) * ring + direction.x * depthOffset,
+            y: center.point.y + tangentA.y * Math.cos(angle) * ring + tangentB.y * Math.sin(angle) * ring + direction.y * depthOffset,
+            z: center.point.z + tangentA.z * Math.cos(angle) * ring + tangentB.z * Math.sin(angle) * ring + direction.z * depthOffset
+          };
+          const seed = groupIndex * 41 + nodeIndex * 13;
+          const graphNode = {
+            ...node,
+            id: `node-${groupIndex}-${nodeIndex}`,
+            type: "knowledge",
+            color: group.color,
+            category: group.category,
+            groupIndex,
+            nodeIndex,
+            point,
+            basePoint: { ...point },
+            currentPoint: { ...point },
+            phase: seededValue(seed + 2) * Math.PI * 2,
+            visualRadius: 9 + seededValue(seed + 4) * 10
+          };
+          state.graphNodes.push(graphNode);
+          state.graphLinks.push({ from: center.id, to: graphNode.id, type: "cluster", color: group.color });
+          if (nodeIndex > 0) {
+            state.graphLinks.push({ from: `node-${groupIndex}-${nodeIndex - 1}`, to: graphNode.id, type: "neighbor", color: group.color });
+          }
+          if (nodeIndex >= 4) {
+            state.graphLinks.push({ from: `node-${groupIndex}-${nodeIndex - 4}`, to: graphNode.id, type: "layer", color: group.color });
+          }
+
+          const fragmentCount = state.isMobile ? 1 : 1 + Math.floor(seededValue(seed + 7) * 3);
+          for (let fragmentIndex = 0; fragmentIndex < fragmentCount; fragmentIndex += 1) {
+            const fragmentAngle = angle + seededValue(seed + fragmentIndex + 11) * Math.PI * 2;
+            const fragmentDistance = 24 + seededValue(seed + fragmentIndex + 12) * 58;
+            const fragment = {
+              id: `fragment-${groupIndex}-${nodeIndex}-${fragmentIndex}`,
+              type: "fragment",
+              title: node.title,
+              color: group.color,
+              groupIndex,
+              nodeIndex,
+              phase: seededValue(seed + fragmentIndex + 13) * Math.PI * 2,
+              visualRadius: 2.8 + seededValue(seed + fragmentIndex + 14) * 5.2,
+              point: {
+                x: point.x + tangentA.x * Math.cos(fragmentAngle) * fragmentDistance + direction.x * (seededValue(seed + fragmentIndex + 15) - 0.5) * 44,
+                y: point.y + tangentB.y * Math.sin(fragmentAngle) * fragmentDistance + direction.y * (seededValue(seed + fragmentIndex + 16) - 0.5) * 44,
+                z: point.z + tangentA.z * Math.cos(fragmentAngle) * fragmentDistance + tangentB.z * Math.sin(fragmentAngle) * fragmentDistance
+              },
+              basePoint: null,
+              currentPoint: null
+            };
+            fragment.basePoint = { ...fragment.point };
+            fragment.currentPoint = { ...fragment.point };
+            state.graphNodes.push(fragment);
+            state.graphLinks.push({ from: graphNode.id, to: fragment.id, type: "fragment", color: group.color });
+          }
+        });
+      });
+
+      for (let i = 0; i < knowledgeData.length; i += 1) {
+        state.graphLinks.push({
+          from: `category-${i}`,
+          to: `category-${(i + 1) % knowledgeData.length}`,
+          type: "bridge",
+          color: "#d8deea"
+        });
+      }
+      state.graphLinks.push({ from: "node-0-2", to: "node-3-1", type: "bridge", color: "#d8deea" });
+      state.graphLinks.push({ from: "node-1-1", to: "node-4-0", type: "bridge", color: "#d8deea" });
+      state.graphLinks.push({ from: "node-5-4", to: "node-9-2", type: "bridge", color: "#d8deea" });
+      state.graphLinks.push({ from: "node-8-0", to: "node-10-5", type: "bridge", color: "#d8deea" });
+      state.graphLinks.push({ from: "node-9-0", to: "node-5-5", type: "bridge", color: "#d8deea" });
+    }
+
+    function clearGroup(group) {
+      while (group.children.length) {
+        const child = group.children[0];
+        group.remove(child);
+        child.geometry?.dispose();
+        if (Array.isArray(child.material)) {
+          child.material.forEach((material) => material.dispose());
+        } else {
+          child.material?.map?.dispose();
+          child.material?.dispose();
+        }
+      }
+    }
+
+    function buildSceneObjects() {
+      clearGroup(planetGroup);
+      clearGroup(linkGroup);
+      clearGroup(textGroup);
+      state.clickableObjects = [];
+      buildTreeGeometry();
+      const nodeMap = new Map(state.graphNodes.map((node) => [node.id, node]));
+      state.graphNodes.forEach(createNodeMesh);
+
+      state.graphLinks.forEach((link) => {
+        const from = nodeMap.get(link.from);
+        const to = nodeMap.get(link.to);
+        if (!from || !to) return;
+        const geometry = new THREE.BufferGeometry().setFromPoints([toVector(from.point), toVector(to.point)]);
+        const isBridge = link.type === "bridge";
+        const isFragment = link.type === "fragment";
+        const material = new THREE.LineBasicMaterial({
+          color: new THREE.Color(link.color),
+          transparent: true,
+          opacity: isBridge ? 0.18 : isFragment ? 0.12 : 0.28,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        });
+        const line = new THREE.Line(geometry, material);
+        line.userData = {
+          link,
+          from,
+          to,
+          baseOpacity: material.opacity
+        };
+        linkGroup.add(line);
+      });
+
+      buildFloatingTexts();
+    }
+
+    function buildFloatingTexts() {
+      const words = [
+        ...knowledgeData.map((group) => group.category),
+        ...flatNodes.flatMap((node) => [node.title, node.status, node.level])
+      ].filter(Boolean);
+      const count = state.isMobile ? 34 : 76;
+      state.floatingTexts = Array.from({ length: count }, (_, index) => {
+        const text = words[index % words.length];
+        const color = knowledgeData[index % knowledgeData.length].color;
+        const texture = createTextTexture(text, color, 0.24 + seededValue(index + 21) * 0.18);
+        const material = new THREE.SpriteMaterial({
+          map: texture,
+          transparent: true,
+          opacity: 0.16 + seededValue(index + 22) * 0.16,
+          depthWrite: false
+        });
+        const sprite = new THREE.Sprite(material);
+        const width = 92 + seededValue(index + 23) * 130;
+        sprite.scale.set(width, width * 0.22, 1);
+        sprite.position.set(
+          (seededValue(index + 24) - 0.5) * 1550,
+          (seededValue(index + 25) - 0.5) * 940,
+          -680 + seededValue(index + 26) * 1180
+        );
+        sprite.material.rotation = (seededValue(index + 27) - 0.5) * 0.7;
+        sprite.userData = {
+          baseY: sprite.position.y,
+          drift: 14 + seededValue(index + 28) * 48,
+          speed: 0.00022 + seededValue(index + 29) * 0.00032,
+          phase: seededValue(index + 30) * Math.PI * 2,
+          baseOpacity: material.opacity
+        };
+        textGroup.add(sprite);
+        return sprite;
+      });
+    }
+
+    function resizeCanvas() {
+      const rect = canvas.getBoundingClientRect();
+      state.width = rect.width;
+      state.height = rect.height;
+      state.isMobile = state.width < 680;
+      if (!renderer || !camera) return;
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, state.isMobile ? 1.5 : 2));
+      renderer.setSize(state.width, state.height, false);
+      camera.aspect = state.width / Math.max(state.height, 1);
+      camera.fov = state.isMobile ? 58 : 50;
+      camera.updateProjectionMatrix();
+      state.targetCameraDistance = state.focusedGroupIndex >= 0 ? (state.isMobile ? 930 : 760) : (state.isMobile ? 1180 : 980);
+      state.cameraDistance = Math.max(state.cameraDistance, state.targetCameraDistance);
+      buildSceneObjects();
+    }
+
+    function updateNodeSelection() {
+      const selectedNode = state.graphNodes.find((entry) => entry.id === state.selected);
+      state.graphNodes.forEach((node) => {
+        if (!node.mesh) return;
+        const selected = node.id === state.selected;
+        const sameCluster = selectedNode && selectedNode.groupIndex === node.groupIndex;
+        node.mesh.material.opacity = node.type === "fragment" ? (sameCluster ? 0.7 : 0.42) : 0.82;
+        node.mesh.material.emissiveIntensity = selected ? 1.15 : sameCluster ? 0.62 : node.type === "category" ? 0.52 : 0.38;
+        if (node.glow) {
+          node.glow.material.opacity = selected ? 0.76 : sameCluster ? 0.42 : node.type === "fragment" ? 0.14 : 0.28;
+        }
+      });
+    }
+
+    function render(time) {
+      state.time = time;
+      state.pointer.x += (state.pointer.tx - state.pointer.x) * 0.075;
+      state.pointer.y += (state.pointer.ty - state.pointer.y) * 0.075;
+      state.focusProgress += (state.targetFocusProgress - state.focusProgress) * 0.085;
+      state.cameraDistance += (state.targetCameraDistance - state.cameraDistance) * 0.11;
+
+      const focusDamp = 1 - state.focusProgress * 0.96;
+      const rotationEase = 0.055 + state.focusProgress * 0.055;
+      const autoRotation = time * 0.00018 + state.autoRotationOffset;
+      const pointerRotationY = state.pointer.x * mix(0.95, 0.08, state.focusProgress);
+      const pointerRotationX = state.pointer.y * mix(-0.52, -0.06, state.focusProgress) + state.manualTiltOffset;
+      const targetRotationY = state.drag.active ? state.drag.targetRotationY : autoRotation * focusDamp + pointerRotationY;
+      const targetRotationX = state.drag.active ? state.drag.targetRotationX : pointerRotationX;
+      const targetRotationZ = state.drag.active
+        ? state.drag.targetRotationZ
+        : (Math.sin(time * 0.00032) * 0.035 + state.pointer.x * 0.035) * focusDamp;
+      planetGroup.rotation.y += (targetRotationY - planetGroup.rotation.y) * rotationEase;
+      planetGroup.rotation.x += (targetRotationX - planetGroup.rotation.x) * rotationEase;
+      planetGroup.rotation.z += (targetRotationZ - planetGroup.rotation.z) * rotationEase;
+      linkGroup.rotation.copy(planetGroup.rotation);
+
+      camera.position.x += (state.pointer.x * (72 - state.focusProgress * 48) - camera.position.x) * 0.08;
+      camera.position.y += (state.pointer.y * (-54 + state.focusProgress * 38) - camera.position.y) * 0.08;
+      camera.position.z += (state.cameraDistance - camera.position.z) * 0.08;
+      camera.lookAt(state.pointer.x * -40 * focusDamp, state.pointer.y * 28 * focusDamp, 0);
+
+      state.graphNodes.forEach((node) => {
+        const breath = 1 + Math.sin(time * (node.type === "category" ? 0.0021 : 0.0028) + node.phase) * (node.type === "fragment" ? 0.18 : 0.08);
+        const selected = node.id === state.selected;
+        const focused = state.focusedGroupIndex >= 0 && node.groupIndex === state.focusedGroupIndex;
+        const layout = getNodeFocusLayout(node, time);
+        node.currentPoint = layout.point;
+        if (node.mesh) {
+          node.mesh.position.set(layout.point.x, layout.point.y, layout.point.z);
+          node.mesh.scale.setScalar(breath * layout.scale * (selected ? 1.34 : 1));
+          node.mesh.material.opacity = Math.min(0.96, (node.type === "fragment" ? 0.42 : 0.86) * layout.opacityScale + (focused && node.type !== "fragment" ? 0.1 : 0));
+          node.mesh.material.emissiveIntensity = selected ? 1.24 : focused ? (node.type === "fragment" ? 0.36 : 0.9) : node.type === "category" ? 0.36 : 0.25;
+        }
+        if (node.glow) {
+          node.glow.position.set(layout.point.x, layout.point.y, layout.point.z);
+          node.glow.scale.setScalar(node.visualRadius * (node.type === "category" ? 6.6 : node.type === "fragment" ? 4.2 : 5.2) * layout.scale * (selected ? 1.42 : breath));
+          node.glow.material.opacity = (selected ? 0.78 : focused ? (node.type === "fragment" ? 0.12 : 0.52) : node.type === "fragment" ? 0.08 : 0.2) * Math.max(0.45, layout.opacityScale);
+        }
+        if (node.clickableCue) {
+          const focusActive = state.focusedGroupIndex >= 0;
+          const cueBaseOpacity = focusActive ? (focused ? 0.5 : 0) : 0.08;
+          const cueOpacity = selected ? 0.82 : cueBaseOpacity;
+          node.clickableCue.position.set(layout.point.x, layout.point.y, layout.point.z);
+          node.clickableCue.scale.setScalar(node.visualRadius * (node.type === "category" ? 5.9 : 6.7) * layout.scale * (selected ? 1.18 : 1 + Math.sin(time * 0.0024 + node.phase) * 0.035));
+          node.clickableCue.material.opacity = cueOpacity * Math.max(0.45, layout.opacityScale);
+        }
+        if (node.hitMesh) {
+          node.hitMesh.position.set(layout.point.x, layout.point.y, layout.point.z);
+          const distantHitBoost = state.focusedGroupIndex >= 0 && node.groupIndex !== state.focusedGroupIndex ? 0.72 : 1;
+          node.hitMesh.scale.setScalar(Math.max(0.85, layout.scale * distantHitBoost));
+        }
+      });
+
+      linkGroup.children.forEach((line) => {
+        const { link, from, to, baseOpacity } = line.userData;
+        const fromPoint = from.currentPoint || from.basePoint || from.point;
+        const toPoint = to.currentPoint || to.basePoint || to.point;
+        const positions = line.geometry.attributes.position;
+        positions.setXYZ(0, fromPoint.x, fromPoint.y, fromPoint.z);
+        positions.setXYZ(1, toPoint.x, toPoint.y, toPoint.z);
+        positions.needsUpdate = true;
+        line.geometry.computeBoundingSphere();
+
+        const focusActive = state.focusedGroupIndex >= 0;
+        const touchesFocused = from.groupIndex === state.focusedGroupIndex || to.groupIndex === state.focusedGroupIndex;
+        const bothFocused = from.groupIndex === state.focusedGroupIndex && to.groupIndex === state.focusedGroupIndex;
+        const dim = focusActive ? (bothFocused ? 1.85 : touchesFocused && link.type === "bridge" ? 0.42 : 0.24) : 1;
+        line.material.opacity = Math.min(0.68, baseOpacity * dim);
+      });
+
+      state.floatingTexts.forEach((sprite) => {
+        sprite.position.y = sprite.userData.baseY + Math.sin(time * sprite.userData.speed + sprite.userData.phase) * sprite.userData.drift;
+        sprite.position.x += Math.sin(time * 0.00016 + sprite.userData.phase) * 0.045;
+        sprite.material.rotation += Math.sin(time * 0.00012 + sprite.userData.phase) * 0.0005;
+        sprite.material.opacity = sprite.userData.baseOpacity * (1 - state.focusProgress * 0.46);
+      });
+
+      renderer.render(scene, camera);
+      requestAnimationFrame(render);
+    }
+
+    function selectNode(nodeId) {
+      const node = state.graphNodes.find((entry) => entry.id === nodeId);
+      if (!node) return;
+      state.selected = node.id;
+      if (state.focusedGroupIndex !== node.groupIndex) {
+        state.focusProgress = state.focusedGroupIndex < 0 ? 0 : Math.min(state.focusProgress, 0.55);
+      }
+      state.focusedGroupIndex = node.groupIndex;
+      state.targetFocusProgress = 1;
+      state.targetCameraDistance = state.isMobile ? 930 : 760;
+      detailCategory.textContent = node.category;
+      detailTitle.textContent = node.title;
+      detailStatus.textContent = node.status;
+      detailLevel.textContent = node.level;
+      detailDescription.textContent = node.description;
+      detailNote.textContent = node.note || "暂无笔记引用。";
+      detailCard.classList.add("visible");
+      document.documentElement.style.setProperty("--active-color", node.color);
+      updateNodeSelection();
+    }
+
+    function canSelectNode(node) {
+      return state.focusedGroupIndex < 0 || node.groupIndex === state.focusedGroupIndex;
+    }
+
+    function resetFocus() {
+      state.selected = -1;
+      state.focusedGroupIndex = -1;
+      state.targetFocusProgress = 0;
+      state.targetCameraDistance = state.isMobile ? 1180 : 980;
+      detailCard.classList.remove("visible");
+      updateNodeSelection();
+    }
+
+    function findNearestScreenNode(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      const pointerX = clientX - rect.left;
+      const pointerY = clientY - rect.top;
+      const projected = new THREE.Vector3();
+      const worldPoint = new THREE.Vector3();
+      let nearest = null;
+
+      state.graphNodes.forEach((node) => {
+        if (node.type === "fragment" || !node.currentPoint) return;
+        worldPoint.set(node.currentPoint.x, node.currentPoint.y, node.currentPoint.z);
+        planetGroup.localToWorld(worldPoint);
+        projected.copy(worldPoint).project(camera);
+        if (projected.z < -1 || projected.z > 1) return;
+        const x = (projected.x * 0.5 + 0.5) * rect.width;
+        const y = (-projected.y * 0.5 + 0.5) * rect.height;
+        const distance = Math.hypot(pointerX - x, pointerY - y);
+        const focused = state.focusedGroupIndex >= 0 && node.groupIndex === state.focusedGroupIndex;
+        const radius = Math.max(state.isMobile ? 18 : 18, node.visualRadius * (focused ? 1.65 : 2.6));
+        if (distance <= radius && (!nearest || distance < nearest.distance)) {
+          nearest = { node, distance };
+        }
+      });
+
+      return nearest?.node || null;
+    }
+
+    function handleCanvasClick(event) {
+      if (!raycaster || !camera) return;
+      if (state.drag.suppressClick) {
+        state.drag.suppressClick = false;
+        return;
+      }
+      const rect = canvas.getBoundingClientRect();
+      mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+      mouse.y = -(((event.clientY - rect.top) / rect.height) * 2 - 1);
+      raycaster.setFromCamera(mouse, camera);
+      const hits = raycaster.intersectObjects(state.clickableObjects, false);
+      const selectableHit = hits.find((entry) => {
+        const node = entry.object?.userData?.node;
+        return node && canSelectNode(node);
+      });
+
+      if (selectableHit) {
+        selectNode(selectableHit.object.userData.node.id);
+        return;
+      }
+
+      const nearestNode = findNearestScreenNode(event.clientX, event.clientY);
+      if (nearestNode) {
+        if (canSelectNode(nearestNode)) {
+          selectNode(nearestNode.id);
+        }
+      } else {
+        resetFocus();
+      }
+    }
+
+    function handlePointerMove(event) {
+      const rect = canvas.getBoundingClientRect();
+      state.pointer.tx = ((event.clientX - rect.left) / rect.width - 0.5) * 2;
+      state.pointer.ty = ((event.clientY - rect.top) / rect.height - 0.5) * 2;
+
+      if (!state.drag.active || state.drag.pointerId !== event.pointerId) return;
+      const deltaX = event.clientX - state.drag.startX;
+      const deltaY = event.clientY - state.drag.startY;
+      const distance = Math.hypot(deltaX, deltaY);
+      if (distance > 5) {
+        state.drag.moved = true;
+        state.drag.suppressClick = true;
+      }
+
+      const sensitivity = state.isMobile ? 0.008 : 0.006;
+      state.drag.targetRotationY = state.drag.startRotationY + deltaX * sensitivity;
+      state.drag.targetRotationX = Math.max(-1.15, Math.min(1.15, state.drag.startRotationX + deltaY * sensitivity));
+      state.drag.targetRotationZ = state.drag.startRotationZ;
+      event.preventDefault();
+    }
+
+    function handlePointerDown(event) {
+      if (event.button !== 0) return;
+      const rect = canvas.getBoundingClientRect();
+      state.pointer.tx = ((event.clientX - rect.left) / rect.width - 0.5) * 2;
+      state.pointer.ty = ((event.clientY - rect.top) / rect.height - 0.5) * 2;
+      state.drag.active = true;
+      state.drag.pointerId = event.pointerId;
+      state.drag.startX = event.clientX;
+      state.drag.startY = event.clientY;
+      state.drag.startRotationX = planetGroup.rotation.x;
+      state.drag.startRotationY = planetGroup.rotation.y;
+      state.drag.startRotationZ = planetGroup.rotation.z;
+      state.drag.targetRotationX = planetGroup.rotation.x;
+      state.drag.targetRotationY = planetGroup.rotation.y;
+      state.drag.targetRotationZ = planetGroup.rotation.z;
+      state.drag.moved = false;
+      state.drag.suppressClick = false;
+      canvas.setPointerCapture?.(event.pointerId);
+    }
+
+    function finishPointerDrag(event) {
+      if (!state.drag.active || state.drag.pointerId !== event.pointerId) return;
+      state.drag.active = false;
+      state.drag.pointerId = null;
+      const focusDamp = Math.max(1 - state.focusProgress * 0.96, 0.12);
+      const pointerRotationY = state.pointer.x * mix(0.95, 0.08, state.focusProgress);
+      const pointerRotationX = state.pointer.y * mix(-0.52, -0.06, state.focusProgress);
+      state.autoRotationOffset = (planetGroup.rotation.y - pointerRotationY) / focusDamp - state.time * 0.00018;
+      state.manualTiltOffset = planetGroup.rotation.x - pointerRotationX;
+      if (!state.drag.moved) {
+        state.drag.suppressClick = false;
+      } else {
+        window.setTimeout(() => {
+          state.drag.suppressClick = false;
+        }, 120);
+      }
+      canvas.releasePointerCapture?.(event.pointerId);
+    }
+
+    function handleWheel(event) {
+      event.preventDefault();
+      const direction = event.deltaY > 0 ? -1 : 1;
+      const minDistance = state.focusedGroupIndex >= 0 ? (state.isMobile ? 760 : 560) : 640;
+      const maxDistance = state.focusedGroupIndex >= 0 ? (state.isMobile ? 1180 : 1040) : 1450;
+      state.targetCameraDistance = Math.max(minDistance, Math.min(maxDistance, state.targetCameraDistance + direction * -95));
+    }
+
+    function init() {
+      if (window.__threeLoadFailed || !window.THREE) {
+        createErrorMessage("Three.js 加载失败，请检查网络后刷新页面。");
+        return;
+      }
+      scene = new THREE.Scene();
+      camera = new THREE.PerspectiveCamera(50, 1, 1, 3200);
+      camera.position.set(0, 0, state.cameraDistance);
+      renderer = new THREE.WebGLRenderer({
+        canvas,
+        alpha: true,
+        antialias: true,
+        powerPreference: "high-performance"
+      });
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.setClearColor(0x000000, 0);
+
+      planetGroup = new THREE.Group();
+      linkGroup = new THREE.Group();
+      textGroup = new THREE.Group();
+      scene.add(textGroup);
+      scene.add(linkGroup);
+      scene.add(planetGroup);
+
+      scene.add(new THREE.AmbientLight(0xffffff, 0.58));
+      const keyLight = new THREE.PointLight(0xffffff, 2.2, 2600);
+      keyLight.position.set(-360, 420, 680);
+      scene.add(keyLight);
+      const rimLight = new THREE.PointLight(0x8be9d6, 1.8, 2200);
+      rimLight.position.set(420, -260, -520);
+      scene.add(rimLight);
+
+      raycaster = new THREE.Raycaster();
+      mouse = new THREE.Vector2();
+      resizeCanvas();
+      requestAnimationFrame(render);
+    }
+
+    window.addEventListener("resize", resizeCanvas);
+    canvas.addEventListener("click", handleCanvasClick);
+    canvas.addEventListener("pointerdown", handlePointerDown);
+    canvas.addEventListener("pointermove", handlePointerMove);
+    canvas.addEventListener("pointerup", finishPointerDrag);
+    canvas.addEventListener("pointercancel", finishPointerDrag);
+    canvas.addEventListener("wheel", handleWheel, { passive: false });
+    canvas.addEventListener("pointerleave", () => {
+      if (state.drag.active) return;
+      state.pointer.tx = 0;
+      state.pointer.ty = 0;
+    });
+
+    init();
+  </script>
+</body>
+</html>
